@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rick and Morty Explorer</title>
+<style>
+  body{font-family:Arial,sans-serif;background:#0f1a14;color:#e8f5e9;margin:0;padding:20px}
+  h1{text-align:center;color:#97ce4c}
+  .filtros{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:20px}
+  input,select,button{padding:10px;border-radius:8px;border:none;font-size:1rem}
+  button{background:#97ce4c;cursor:pointer;font-weight:bold}
+  #lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;max-width:1000px;margin:auto}
+  .card{background:#1d2e24;border-radius:12px;overflow:hidden;text-align:center;padding-bottom:10px}
+  .card img{width:100%;display:block}
+  .card h3{margin:8px 0 4px;font-size:1rem}
+  .card p{margin:2px;font-size:.85rem;opacity:.8}
+  #paginacao{text-align:center;margin-top:20px}
+  #msg{text-align:center}
+</style>
+</head>
+<body>
+<h1>🛸 Rick and Morty Explorer</h1>
+<div class="filtros">
+  <input id="busca" placeholder="Buscar por nome...">
+  <select id="status">
+    <option value="">Todos os status</option>
+    <option value="alive">Vivo</option>
+    <option value="dead">Morto</option>
+    <option value="unknown">Desconhecido</option>
+  </select>
+  <button id="btnBuscar">Buscar</button>
+</div>
+<p id="msg"></p>
+<div id="lista"></div>
+<div id="paginacao">
+  <button id="anterior">← Anterior</button>
+  <span id="pagina"></span>
+  <button id="proximo">Próxima →</button>
+</div>
+
+<script>
+// API usada: The Rick and Morty API (https://rickandmortyapi.com)
+const API_URL = "https://rickandmortyapi.com/api/character";
+let paginaAtual = 1;
+let totalPaginas = 1;
+
+// >>> AQUI O CÓDIGO CHAMA A API <<<
+async function buscarPersonagens() {
+  const nome = document.getElementById("busca").value;
+  const status = document.getElementById("status").value;
+  const url = `${API_URL}?page=${paginaAtual}&name=${encodeURIComponent(nome)}&status=${status}`;
+  const msg = document.getElementById("msg");
+  msg.textContent = "Carregando...";
+  try {
+    const resposta = await fetch(url);          // chamada à API
+    if (!resposta.ok) throw new Error("Nenhum personagem encontrado");
+    const dados = await resposta.json();
+    totalPaginas = dados.info.pages;
+    mostrarPersonagens(dados.results);
+    msg.textContent = `${dados.info.count} personagens encontrados`;
+  } catch (erro) {
+    document.getElementById("lista").innerHTML = "";
+    msg.textContent = erro.message;
+    totalPaginas = 1;
+  }
+  document.getElementById("pagina").textContent = `Página ${paginaAtual} de ${totalPaginas}`;
+}
+
+function mostrarPersonagens(personagens) {
+  const lista = document.getElementById("lista");
+  lista.innerHTML = personagens.map(p => `
+    <div class="card">
+      <img src="${p.image}" alt="${p.name}">
+      <h3>${p.name}</h3>
+      <p>${p.species} • ${p.status}</p>
+      <p>Origem: ${p.origin.name}</p>
+    </div>`).join("");
+}
+
+document.getElementById("btnBuscar").onclick = () => { paginaAtual = 1; buscarPersonagens(); };
+document.getElementById("anterior").onclick = () => { if (paginaAtual > 1) { paginaAtual--; buscarPersonagens(); } };
+document.getElementById("proximo").onclick = () => { if (paginaAtual < totalPaginas) { paginaAtual++; buscarPersonagens(); } };
+
+buscarPersonagens();
+</script>
+</body>
+</html>
